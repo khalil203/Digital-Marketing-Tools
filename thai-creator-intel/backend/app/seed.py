@@ -108,19 +108,24 @@ RELATIONSHIPS = [
 ]
 
 
+def ensure_categories(db: Session) -> None:
+    """Default creator/brand categories exist in every environment (production included)."""
+    have = {(c.name, c.kind) for c in db.scalars(select(Category)).all()}
+    for kind in C.CATEGORY_KINDS:
+        for name in C.DEFAULT_CATEGORIES:
+            if (name, kind) not in have:
+                db.add(Category(name=name, kind=kind))
+    db.commit()
+
+
 def seed(db: Session) -> bool:
     """Insert mock data only into an empty database. Returns True if seeded."""
     if db.scalar(select(func.count(Creator.id))):
         return False
     now = utcnow()
 
-    cats = {}
-    for kind in C.CATEGORY_KINDS:
-        for name in C.DEFAULT_CATEGORIES:
-            c = Category(name=name, kind=kind)
-            db.add(c)
-            cats[(name, kind)] = c
-    db.flush()
+    ensure_categories(db)
+    cats = {(c.name, c.kind): c for c in db.scalars(select(Category)).all()}
 
     brands = []
     for i, (name, cat, industry, country) in enumerate(BRANDS):

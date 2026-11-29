@@ -20,13 +20,14 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.validate_for_startup()  # refuses unsafe production config
-    if settings.seed_mock_data and not settings.is_production:
-        from .seed import seed
-        try:
-            with SessionLocal() as db:
+    from .seed import ensure_categories, seed
+    try:
+        with SessionLocal() as db:
+            ensure_categories(db)
+            if settings.seed_mock_data and not settings.is_production:
                 seed(db)
-        except Exception as e:  # tables missing -> tell the user to run migrations
-            print(f"[startup] Mock seed skipped: {e.__class__.__name__}. Did you run 'alembic upgrade head'?")
+    except Exception as e:  # tables missing -> tell the user to run migrations
+        print(f"[startup] Startup data skipped: {e.__class__.__name__}. Did you run 'alembic upgrade head'?")
     yield
 
 
