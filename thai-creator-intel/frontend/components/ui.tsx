@@ -149,7 +149,16 @@ const SOCIAL_STYLE: Record<string, string> = {
 /** One-tap buttons that open each social profile in its app or a new tab. */
 export function SocialLinks({ socials, name, big = false }: { socials: { platform: string; username: string; url: string | null; followers?: number | null }[]; name: string; big?: boolean }) {
   const list = socials.filter((s) => s.url);
-  if (!list.length) return null;
+  if (!list.length) {
+    const q = encodeURIComponent(`${name} instagram tiktok youtube`);
+    return (
+      <a href={`https://www.google.com/search?q=${q}`} target="_blank" rel="noopener noreferrer nofollow"
+        aria-label={`Search the web for ${name}'s social media`}
+        className={`inline-flex items-center gap-1 rounded-full bg-white font-medium text-slate-600 ring-1 ring-dashed ring-slate-300 ${big ? "min-h-11 px-4 text-sm" : "min-h-8 px-2.5 text-xs"}`}>
+        Find online <span aria-hidden="true">↗</span>
+      </a>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-1.5">
       {list.map((s) => (
