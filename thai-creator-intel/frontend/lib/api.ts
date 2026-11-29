@@ -63,7 +63,10 @@ export interface CreatorSummary {
   platforms: string[]; profile_picture_url: string | null; followers: number; engagement_rate: number | null;
   tier: string | null; relationship_counts: RelCounts; has_business_contact: boolean;
   last_verified_at: string | null; data_label: string;
+  nationality: string | null; socials: SocialLink[];
 }
+
+export interface SocialLink { platform: string; username: string; url: string | null; followers: number | null }
 
 export interface SocialAccount {
   id: number; platform: string; username: string; profile_url: string | null; profile_picture_url: string | null;

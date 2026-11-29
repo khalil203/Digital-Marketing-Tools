@@ -32,7 +32,7 @@ def _filters(
     min_followers: int | None = Query(None, ge=0), max_followers: int | None = Query(None, ge=0),
     min_engagement: float | None = Query(None, ge=0), has_business_contact: bool | None = None,
     brand_id: int | None = None, relationship_type: str | None = None, data_label: str | None = None,
-    sort: str = "-followers",
+    sort: str = "-followers", nationality: str | None = None, foreign_only: bool | None = None,
 ) -> dict:
     return dict(locals())
 

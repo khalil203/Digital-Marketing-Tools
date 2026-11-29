@@ -72,6 +72,9 @@ def latest_er_expr():
             .limit(1).correlate(Creator).scalar_subquery())
 
 
+THAI_NATIONALITY = ("thai", "thailand")
+
+
 def build_creator_query(
     tiers: list[dict], *, q: str | None = None, platform: str | None = None, category_id: int | None = None,
     region: str | None = None, province: str | None = None, city: str | None = None,
@@ -79,6 +82,7 @@ def build_creator_query(
     max_followers: int | None = None, min_engagement: float | None = None,
     has_business_contact: bool | None = None, brand_id: int | None = None,
     relationship_type: str | None = None, data_label: str | None = None, sort: str = "-followers",
+    nationality: str | None = None, foreign_only: bool | None = None,
 ) -> Select:
     fol, er = followers_expr(), latest_er_expr()
     stmt = select(Creator).where(Creator.is_active.is_(True))
@@ -103,6 +107,10 @@ def build_creator_query(
         stmt = stmt.where(Creator.city.ilike(f"%{city}%"))
     if language:
         stmt = stmt.where(Creator.language.ilike(f"%{language}%"))
+    if nationality:
+        stmt = stmt.where(Creator.nationality.ilike(f"%{nationality}%"))
+    if foreign_only:
+        stmt = stmt.where(Creator.nationality.is_not(None), func.lower(Creator.nationality).not_in(THAI_NATIONALITY))
     if tier:
         try:
             lo, hi = range_for(tier, tiers)
@@ -182,6 +190,9 @@ def creator_summary(c: Creator, tiers: list[dict]) -> dict:
         "relationship_counts": count_relationships(c.relationships),
         "has_business_contact": bool(c.contacts),
         "last_verified_at": _last_verified(c), "data_label": c.data_label,
+        "nationality": c.nationality,
+        "socials": [{"platform": a.platform, "username": a.username, "url": a.profile_url, "followers": a.follower_count}
+                    for a in sorted(c.social_accounts, key=lambda a: (not a.is_primary, a.platform))],
     }
 
 

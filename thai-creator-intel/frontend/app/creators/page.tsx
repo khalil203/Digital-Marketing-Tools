@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api, download, qs, type Category, type CreatorSummary, type Page, type Province, type Tier } from "@/lib/api";
-import { Avatar, DataLabel, EmptyState, ErrorBox, Loading, PageHeader, Pagination, TierBadge, fmt, fmtDate, platformName } from "@/components/ui";
+import { Avatar, DataLabel, SocialLinks, EmptyState, ErrorBox, Loading, PageHeader, Pagination, TierBadge, fmt, fmtDate, platformName } from "@/components/ui";
 import CreatorForm from "./CreatorForm";
 
 const FILTER_KEYS = ["q", "platform", "tier", "region", "province", "category_id", "language", "min_followers",
-  "max_followers", "min_engagement", "has_business_contact", "brand_id", "relationship_type", "sort"] as const;
+  "max_followers", "min_engagement", "has_business_contact", "brand_id", "relationship_type", "sort", "foreign_only", "nationality"] as const;
 
 function CreatorsInner() {
   const router = useRouter();
@@ -63,7 +63,7 @@ function CreatorsInner() {
 
   return (
     <div>
-      <PageHeader title="Creators" subtitle="Thai & English-speaking creators across Thailand"
+      <PageHeader title="Creators" subtitle="Foreign (farang) creators living in Thailand — tap a platform to open their profile"
         actions={<>
           <button className="btn-ghost" onClick={() => download(`/api/creators/export.csv${query}`).catch(setErr)}>⬇ CSV</button>
           <button className="btn" onClick={() => setShowForm(!showForm)} aria-expanded={showForm}>{showForm ? "Close" : "+ Add creator"}</button>
@@ -84,6 +84,8 @@ function CreatorsInner() {
           </button>
         </div>
         <div className="mt-2 flex gap-1 overflow-x-auto pb-1" role="group" aria-label="Quick filters">
+          <button onClick={() => set("foreign_only", filters.foreign_only ? "" : "true")} aria-pressed={!!filters.foreign_only}
+            className={`whitespace-nowrap rounded-full px-3 py-1 text-xs ${filters.foreign_only ? "bg-indigo-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>Foreigners only</button>
           {[["", "All"], ["th", "Speaks Thai"], ["en", "Speaks English"]].map(([v, l]) => (
             <button key={l} onClick={() => set("language", v)} aria-pressed={(filters.language || "") === v}
               className={`whitespace-nowrap rounded-full px-3 py-1 text-xs ${(filters.language || "") === v ? "bg-indigo-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
@@ -124,19 +126,20 @@ function CreatorsInner() {
           <ul className="divide-y divide-slate-100 md:hidden">
             {data.items.length === 0 && <li className="p-8 text-center text-sm text-slate-400">No creators match.</li>}
             {data.items.map((c) => (
-              <li key={c.id}>
-                <Link href={`/creators/${c.id}`} className="flex items-center gap-3 p-3 active:bg-slate-50">
+              <li key={c.id} className="p-3">
+                <Link href={`/creators/${c.id}`} className="flex items-center gap-3 active:bg-slate-50">
                   <Avatar name={c.name} url={c.profile_picture_url} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5"><span className="truncate font-medium">{c.display_name || c.name}</span><DataLabel label={c.data_label} /></div>
-                    <div className="truncate text-xs text-slate-500">@{c.username} · {c.category || "—"} · {c.province || "—"}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{c.platforms.map(platformName).join(" · ")}{c.relationship_counts.total ? ` · ${c.relationship_counts.total} brand links` : ""}</div>
+                    <div className="truncate text-xs text-slate-500">{c.nationality ? `${c.nationality} · ` : ""}{c.category || "—"} · {c.province || "—"}</div>
+                    {c.relationship_counts.total ? <div className="mt-0.5 text-xs text-slate-500">{c.relationship_counts.total} brand links</div> : null}
                   </div>
                   <div className="text-right">
                     <div className="font-semibold tabular-nums">{fmt(c.followers)}</div>
                     <TierBadge tier={c.tier} />
                   </div>
                 </Link>
+                <div className="mt-2 pl-12"><SocialLinks socials={c.socials} name={c.display_name || c.name} /></div>
               </li>
             ))}
           </ul>
@@ -144,7 +147,7 @@ function CreatorsInner() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="border-b border-slate-100 bg-slate-50">
-                <tr><th>Creator</th><th>Platforms</th><th>Category</th><th>Location</th><th className="text-right">Followers</th><th className="text-right">Eng.</th><th>Tier</th><th className="text-center">Brands</th><th>Contact</th><th>Verified</th></tr>
+                <tr><th>Creator</th><th>Social media</th><th>Category</th><th>Location</th><th className="text-right">Followers</th><th className="text-right">Eng.</th><th>Tier</th><th className="text-center">Brands</th><th>Contact</th><th>Verified</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.items.length === 0 && <tr><td colSpan={10} className="py-10 text-center text-slate-400">No creators match these filters.</td></tr>}
@@ -153,8 +156,8 @@ function CreatorsInner() {
                     <td><Link href={`/creators/${c.id}`} className="flex items-center gap-2.5">
                       <Avatar name={c.name} url={c.profile_picture_url} />
                       <div className="min-w-0"><div className="flex items-center gap-1.5 font-medium hover:text-indigo-700">{c.display_name || c.name} <DataLabel label={c.data_label} /></div>
-                        <div className="text-xs text-slate-500">@{c.username}</div></div></Link></td>
-                    <td className="text-xs text-slate-600">{c.platforms.map(platformName).join(", ")}</td>
+                        <div className="text-xs text-slate-500">{c.nationality || `@${c.username}`}</div></div></Link></td>
+                    <td><SocialLinks socials={c.socials} name={c.display_name || c.name} /></td>
                     <td className="text-slate-600">{c.category || "—"}</td>
                     <td className="text-slate-600"><div>{c.province || "—"}</div><div className="text-xs text-slate-400">{c.region}</div></td>
                     <td className="text-right font-medium tabular-nums">{fmt(c.followers)}</td>

@@ -4,7 +4,7 @@ import { use, useEffect, useState } from "react";
 import { api, type CreatorDetail, type Page, type RelType, type Relationship } from "@/lib/api";
 import RelationshipCard from "@/components/RelationshipCard";
 import { AffinityPanel, AiPanel, NotesPanel, SaveToList, ClaimPanel, ScanPanel } from "@/components/CreatorPanels";
-import { Avatar, DataLabel, ErrorBox, Loading, REL_META, Status, TierBadge, fmt, fmtDate, humanize, platformName } from "@/components/ui";
+import { Avatar, DataLabel, SocialLinks, ErrorBox, Loading, REL_META, Status, TierBadge, fmt, fmtDate, humanize, platformName } from "@/components/ui";
 
 const TABS: RelType[] = ["follows", "collaborated", "wishlist", "mentioned"];
 
@@ -42,6 +42,7 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
             <DataLabel label={c.data_label} /><TierBadge tier={c.tier} />
           </div>
           <div className="text-sm text-slate-500">@{c.username} · {c.category || "No category"} · {[...new Set([c.city, c.province, c.region].filter(Boolean))].join(", ") || "Location unknown"} · Language: {c.language || "—"}</div>
+          <div className="mt-2"><SocialLinks big name={c.display_name || c.name} socials={c.social_accounts.map((a) => ({ platform: a.platform, username: a.username, url: a.profile_url, followers: a.follower_count }))} /></div>
           {c.biography && <p className="mt-2 text-sm text-slate-700">{c.biography}</p>}
           {c.nationality && <p className="mt-1 text-xs text-slate-500">Nationality: {c.nationality} (source: {c.nationality_source})</p>}
         </div>

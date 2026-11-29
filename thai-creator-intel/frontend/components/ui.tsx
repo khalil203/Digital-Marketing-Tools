@@ -140,3 +140,26 @@ export function ComingSoon({ title, phase, items }: { title: string; phase: stri
     </div>
   );
 }
+
+const SOCIAL_STYLE: Record<string, string> = {
+  instagram: "bg-pink-50 text-pink-700 ring-pink-200", tiktok: "bg-slate-900 text-white ring-slate-900",
+  youtube: "bg-red-50 text-red-700 ring-red-200", facebook: "bg-blue-50 text-blue-700 ring-blue-200",
+};
+
+/** One-tap buttons that open each social profile in its app or a new tab. */
+export function SocialLinks({ socials, name, big = false }: { socials: { platform: string; username: string; url: string | null; followers?: number | null }[]; name: string; big?: boolean }) {
+  const list = socials.filter((s) => s.url);
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {list.map((s) => (
+        <a key={`${s.platform}-${s.username}`} href={s.url!} target="_blank" rel="noopener noreferrer nofollow"
+          aria-label={`Open ${name} on ${platformName(s.platform)} (@${s.username})`}
+          className={`inline-flex items-center gap-1 rounded-full font-medium ring-1 ${big ? "min-h-11 px-4 text-sm" : "min-h-8 px-2.5 text-xs"} ${SOCIAL_STYLE[s.platform] || "bg-white text-slate-700 ring-slate-200"}`}>
+          {platformName(s.platform)}{s.followers ? <span className="tabular-nums opacity-75">{fmt(s.followers)}</span> : null}
+          <span aria-hidden="true">↗</span>
+        </a>
+      ))}
+    </div>
+  );
+}
