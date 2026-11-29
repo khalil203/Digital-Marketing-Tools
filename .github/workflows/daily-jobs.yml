@@ -1,0 +1,22 @@
+# Free alternative to a paid Render cron job: once a day, ask the API to refresh data
+# from approved providers and apply retention rules.
+# Setup: GitHub repo → Settings → Secrets and variables → Actions → New repository secret:
+#   TCI_API_URL      e.g. https://tci-api.onrender.com
+#   TCI_CRON_SECRET  copy CRON_SECRET from the tci-api service on Render
+name: Thai Creator Intelligence — daily refresh & retention
+on:
+  schedule:
+    - cron: "17 20 * * *"   # 03:17 Bangkok time
+  workflow_dispatch:
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the jobs endpoint
+        env:
+          API: ${{ secrets.TCI_API_URL }}
+          SECRET: ${{ secrets.TCI_CRON_SECRET }}
+        run: |
+          if [ -z "$API" ] || [ -z "$SECRET" ]; then echo "Secrets not set yet — skipping."; exit 0; fi
+          curl -fsS --retry 3 --retry-delay 30 --max-time 120 -X POST "$API/api/jobs/run" -H "X-Cron-Secret: $SECRET"

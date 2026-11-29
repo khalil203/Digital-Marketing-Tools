@@ -97,6 +97,12 @@ def get_current_user(
             inv.accepted_at = utcnow()
             db.add(user)
             db.commit()
+    if user is None and email and claims.get("role") == "authenticated":
+        # Anyone else who signs up becomes a "creator" account: it can ONLY use the creator portal
+        # (claim and manage their own profile). An admin can change the role in Settings → Team.
+        user = AppUser(id=sub, email=email, role="creator")
+        db.add(user)
+        db.commit()
     if not user or not user.is_active:
         # Signed in with Supabase, but an admin has not granted platform access yet.
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account has not been given access yet. Ask an administrator.")

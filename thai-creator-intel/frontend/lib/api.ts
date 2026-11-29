@@ -1,9 +1,13 @@
 // Talks to the FastAPI backend. The address comes from NEXT_PUBLIC_API_URL.
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
-// Phase 2: this will return the Supabase Auth access token of the signed-in user.
+import { supabase } from "./supabase";
+
+// Returns the Supabase Auth access token of the signed-in user (null in local dev mode).
 async function getAccessToken(): Promise<string | null> {
-  return null;
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
 }
 
 export class ApiError extends Error {
@@ -32,6 +36,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
     cache: "no-store",
   });
+  if (res.status === 401 && supabase && typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+    window.location.href = "/login";
+  }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, body?.detail ?? body);
@@ -104,4 +111,21 @@ export interface Vocab {
   platforms: string[]; data_labels: string[]; relationship_types: RelType[]; verification_statuses: string[];
   collaboration_kinds: string[]; evidence_types: string[]; contact_types: string[]; permission_statuses: string[];
   allowed_evidence_for_relationship: Record<RelType, string[]>;
+}
+
+/** Download a file from the API (CSV, Excel, PDF) with the user's login token. */
+export async function download(path: string, init: RequestInit = {}): Promise<void> {
+  const token = await getAccessToken();
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, body?.detail ?? `Download failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const name = /filename=([^;]+)/.exec(res.headers.get("content-disposition") || "")?.[1] || "download";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }

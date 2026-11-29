@@ -3,6 +3,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { api, type CreatorDetail, type Page, type RelType, type Relationship } from "@/lib/api";
 import RelationshipCard from "@/components/RelationshipCard";
+import { AffinityPanel, AiPanel, NotesPanel, SaveToList, ClaimPanel } from "@/components/CreatorPanels";
 import { Avatar, DataLabel, ErrorBox, Loading, REL_META, Status, TierBadge, fmt, fmtDate, humanize, platformName } from "@/components/ui";
 
 const TABS: RelType[] = ["follows", "collaborated", "wishlist", "mentioned"];
@@ -27,7 +28,10 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="space-y-4">
-      <Link href="/creators" className="text-sm text-indigo-600 hover:underline">← Creator Database</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/creators" className="text-sm text-indigo-600 hover:underline">← Creator Database</Link>
+        <SaveToList creatorId={c.id} />
+      </div>
 
       {/* Profile overview */}
       <div className="card flex flex-wrap items-start gap-4">
@@ -106,6 +110,8 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
         <Link href={`/relationships?creator_id=${c.id}#add`} className="btn-ghost mt-3">+ Record a relationship with evidence</Link>
       </div>
 
+      <AffinityPanel creatorId={c.id} />
+
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Business contacts */}
         <div className="card">
@@ -123,11 +129,9 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
           <ContactForm creatorId={c.id} onSaved={load} />
         </div>
 
-        {/* AI analysis — Phase 5 */}
-        <div className="card border-dashed">
-          <h2 className="mb-2 font-semibold">AI analysis <span className="ml-1 rounded bg-violet-100 px-1.5 text-[10px] font-bold uppercase text-violet-700">Phase 5</span></h2>
-          <p className="text-sm text-slate-500">Content summary, audience relevance, brand opportunities and campaign suitability will appear here once the OpenAI integration is approved. AI suggestions will always be labelled as predictions, with the reason shown, and kept separate from the observed relationships above.</p>
-        </div>
+        <AiPanel creatorId={c.id} />
+        <NotesPanel creatorId={c.id} />
+        <ClaimPanel creatorId={c.id} accounts={c.social_accounts} />
       </div>
     </div>
   );

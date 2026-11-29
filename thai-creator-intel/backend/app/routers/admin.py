@@ -48,7 +48,7 @@ def invite(body: InviteIn, db: Session = Depends(get_db), user: CurrentUser = De
         raise HTTPException(409, "That person already has access")
     seats = (billing.current_plan(db).limits or {}).get("seats")
     if get_settings().billing_enforced and seats is not None:
-        used = len(db.scalars(select(AppUser.id).where(AppUser.is_active.is_(True))).all())
+        used = len(db.scalars(select(AppUser.id).where(AppUser.is_active.is_(True), AppUser.role != "creator")).all())
         if used >= seats:
             raise HTTPException(402, f"Your plan allows {seats} seats.")
     inv = db.scalar(select(UserInvitation).where(UserInvitation.email == email)) or UserInvitation(email=email, invited_by=user.id, role=body.role)
@@ -209,6 +209,21 @@ def start_claim(body: ClaimIn, db: Session = Depends(get_db), user: CurrentUser 
     return {"claim_id": claim.id, "verification_code": code,
             "instructions": f"Add {code} to the bio/description of your {acc.platform} account @{acc.username}, then "
                             "press 'Check'. You can remove it after verification."}
+
+
+class MyClaimIn(BaseModel):
+    platform: Literal["instagram", "tiktok", "youtube", "facebook", "x"]
+    username: str = Field(min_length=1, max_length=100)
+
+
+@router.post("/me/claim", status_code=201)
+def claim_by_username(body: MyClaimIn, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Creator portal: find my account by platform + username and start a claim."""
+    acc = db.scalar(select(SocialAccount).where(SocialAccount.platform == body.platform,
+                                                SocialAccount.username == body.username.strip().lstrip("@")))
+    if not acc:
+        raise HTTPException(404, "We don't have that account yet. You can submit your profile at /submit.")
+    return start_claim(ClaimIn(creator_id=acc.creator_id, social_account_id=acc.id), db, user)
 
 
 @router.post("/claims/{claim_id}/check")

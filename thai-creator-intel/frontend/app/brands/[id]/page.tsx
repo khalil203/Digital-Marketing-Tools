@@ -54,11 +54,31 @@ export default function BrandPage({ params }: { params: Promise<{ id: string }> 
             </div>
           </section>
         ))}
-        <section className="card border-dashed xl:col-span-2">
-          <h2 className="font-semibold">Potential future campaign matches <span className="ml-1 rounded bg-violet-100 px-1.5 text-[10px] font-bold uppercase text-violet-700">AI · Phase 4–5</span></h2>
-          <p className="mt-1 text-sm text-slate-500">The Brand Affinity Engine will suggest creators here with a transparent score and the reason for each one. Suggestions will always be labelled as predictions, never as confirmed relationships.</p>
-        </section>
+        <Prospects brandId={b.id} />
       </div>
     </div>
+  );
+}
+
+interface Prospect { creator_id: number; creator_name: string; category: string | null; province: string | null; followers: number; data_label: string;
+  score: number; reasons: { points: number; reason: string }[] }
+
+function Prospects({ brandId }: { brandId: number }) {
+  const [items, setItems] = useState<Prospect[] | null>(null);
+  useEffect(() => { api<{ items: Prospect[] }>(`/api/brands/${brandId}/prospects`).then((d) => setItems(d.items)).catch(() => setItems([])); }, [brandId]);
+  return (
+    <section className="card border-violet-200 xl:col-span-2">
+      <h2 className="font-semibold">Potential future campaign matches <span className="ml-1 rounded bg-violet-100 px-1.5 text-[10px] font-bold uppercase text-violet-700">Prediction</span></h2>
+      <p className="mb-3 mt-1 text-xs text-slate-500">Creators with no recorded relationship with this brand, ranked by transparent affinity signals. Not confirmed relationships.</p>
+      {!items ? <Loading /> : items.length === 0 ? <p className="text-sm text-slate-400">No prospects with enough signals yet.</p> : (
+        <div className="grid gap-2 md:grid-cols-2">{items.map((p) => (
+          <div key={p.creator_id} className="rounded-lg border border-slate-200 p-2 text-sm">
+            <div className="flex items-center justify-between gap-2"><Link href={`/creators/${p.creator_id}`} className="font-medium hover:text-indigo-700">{p.creator_name}</Link>
+              <span className="rounded-full bg-violet-600 px-2 text-xs font-bold text-white">{p.score}</span></div>
+            <div className="text-xs text-slate-500">{p.category} · {p.province} · {p.followers.toLocaleString()} followers <DataLabel label={p.data_label} /></div>
+            <ul className="mt-1 text-xs text-slate-600">{p.reasons.map((r) => <li key={r.reason}>+{r.points} {r.reason}</li>)}</ul>
+          </div>))}</div>
+      )}
+    </section>
   );
 }

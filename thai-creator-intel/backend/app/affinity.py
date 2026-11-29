@@ -25,6 +25,8 @@ WEIGHTS = {
     "thai_market": 5,                  # brand operates in Thailand and creator is in Thailand
 }
 
+MIN_PREDICTION_SCORE = 15
+
 # Categories that are close enough to count as a partial match.
 RELATED = {
     "Beauty": {"Skincare", "Cosmetics", "Fashion", "Health and wellness"},
@@ -108,7 +110,7 @@ def creator_affinity(db: Session, creator_id: int, limit: int = 10) -> dict:
         if b.id in related_ids:
             continue  # brands with observed relationships are shown as facts, not predictions
         s = score_pair(creator, b, rels)
-        if s["score"] > 0:
+        if s["score"] >= MIN_PREDICTION_SCORE:  # a lone "operates in Thailand" point is not a prospect
             predictions.append({"brand_id": b.id, "brand_name": b.brand_name, "category": _cat(b),
                                 "data_label": b.data_label, **s, "type": "ai_prediction"})
     predictions.sort(key=lambda p: -p["score"])
@@ -131,7 +133,7 @@ def brand_prospects(db: Session, brand_id: int, limit: int = 15) -> list[dict]:
         if any(r.brand_id == brand_id for r in rels):
             continue
         s = score_pair(c, brand, rels)
-        if s["score"] >= 15:
+        if s["score"] >= MIN_PREDICTION_SCORE:
             out.append({"creator_id": c.id, "creator_name": c.name, "category": _cat(c), "province": c.province,
                         "followers": c.max_followers, "data_label": c.data_label, **s, "type": "ai_prediction"})
     out.sort(key=lambda x: (-x["score"], -x["followers"]))

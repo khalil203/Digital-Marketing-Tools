@@ -21,9 +21,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.hits: dict[tuple[str, str], deque] = defaultdict(deque)
 
     def _client_ip(self, request: Request) -> str:
-        # Render and most hosts put the real client IP first in X-Forwarded-For.
+        # Use the LAST X-Forwarded-For entry: it is appended by the host's own proxy (Render).
+        # Earlier entries can be typed in by the client and must not be trusted.
         fwd = request.headers.get("x-forwarded-for")
-        return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+        return fwd.split(",")[-1].strip() if fwd else (request.client.host if request.client else "unknown")
 
     async def dispatch(self, request: Request, call_next):
         if self.per_minute <= 0 or request.url.path in EXEMPT or request.method == "OPTIONS":

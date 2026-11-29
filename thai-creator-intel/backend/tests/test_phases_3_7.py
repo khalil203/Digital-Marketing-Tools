@@ -344,3 +344,17 @@ def test_notes_and_saved_lists(client):
     client.post(f"/api/lists/{lid}/creators/3")
     client.post(f"/api/lists/{lid}/creators/3")  # idempotent
     assert [c["id"] for c in client.get("/api/lists").json()[0]["creators"]] == [3]
+
+
+def test_self_signup_becomes_creator_with_portal_only(client, settings, monkeypatch, db):
+    monkeypatch.setattr(settings, "auth_mode", "supabase")
+    monkeypatch.setattr(settings, "supabase_jwt_secret", "y" * 40)
+    tok = jwt.encode({"sub": "c-1", "email": "creator@example.com", "aud": "authenticated", "role": "authenticated",
+                      "exp": int(time.time()) + 600}, "y" * 40, algorithm="HS256")
+    h = {"Authorization": f"Bearer {tok}"}
+    assert client.get("/api/me", headers=h).json()["role"] == "creator"
+    assert client.get("/api/creators", headers=h).status_code == 403   # no database access
+    assert client.get("/api/me/creator", headers=h).status_code == 404  # nothing linked yet
+    r = client.post("/api/me/claim", json={"platform": "instagram", "username": "@mock_nan_slowliving"}, headers=h)
+    assert r.status_code == 201 and r.json()["verification_code"].startswith("TCI-")
+    assert client.post("/api/me/claim", json={"platform": "tiktok", "username": "nobody"}, headers=h).status_code == 404

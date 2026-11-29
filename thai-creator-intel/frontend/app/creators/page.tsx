@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { API_URL, api, qs, type Category, type CreatorSummary, type Page, type Province, type Tier } from "@/lib/api";
+import { api, download, qs, type Category, type CreatorSummary, type Page, type Province, type Tier } from "@/lib/api";
 import { Avatar, DataLabel, ErrorBox, Loading, PageHeader, Pagination, TierBadge, fmt, fmtDate, platformName } from "@/components/ui";
 import CreatorForm from "./CreatorForm";
 
@@ -51,7 +51,7 @@ function CreatorsInner() {
     <div>
       <PageHeader title="Creator Database" subtitle="Search Thai creators by niche, location, platform, size and brand relationships"
         actions={<>
-          <a className="btn-ghost" href={`${API_URL}/api/creators/export.csv${query}`}>⬇ Export CSV</a>
+          <button className="btn-ghost" onClick={() => download(`/api/creators/export.csv${query}`).catch(setErr)}>⬇ Export CSV</button>
           <button className="btn" onClick={() => setShowForm(!showForm)}>{showForm ? "Close" : "+ Add creator"}</button>
         </>} />
 

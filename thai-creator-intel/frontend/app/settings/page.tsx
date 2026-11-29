@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, type Category, type Tier } from "@/lib/api";
 import { ErrorBox, PageHeader, fmtDate } from "@/components/ui";
+import { BillingPanel, ClaimsPanel, JobsPanel, TeamPanel } from "@/components/AdminPanels";
 
 interface Log { id: number; user_id: string; action: string; entity_type: string; entity_id: string; timestamp: string }
 
@@ -42,6 +43,11 @@ export default function SettingsPage() {
       <PageHeader title="Settings" subtitle={me ? `Signed in as ${me.email} (${me.role.replace("_", " ")})` : undefined} />
       <ErrorBox error={err} />
       {msg && <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
+
+      <TeamPanel />
+      <BillingPanel />
+      <JobsPanel />
+      <ClaimsPanel />
 
       <div className="card max-w-3xl">
         <h2 className="font-semibold">Follower tier thresholds</h2>

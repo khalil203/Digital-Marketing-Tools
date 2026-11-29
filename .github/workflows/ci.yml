@@ -1,0 +1,39 @@
+name: Thai Creator Intelligence — tests
+on:
+  push:
+    paths: ["thai-creator-intel/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["thai-creator-intel/**"]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: tci_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults: { run: { working-directory: thai-creator-intel/backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - name: Tests on SQLite
+        run: python -m pytest -q
+      - name: Tests on PostgreSQL
+        run: python -m pytest -q
+        env: { TEST_DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/tci_test" }
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: thai-creator-intel/frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: thai-creator-intel/frontend/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+        env: { NEXT_TELEMETRY_DISABLED: "1" }

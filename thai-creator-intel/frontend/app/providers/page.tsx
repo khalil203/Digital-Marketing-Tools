@@ -4,14 +4,19 @@ import { api } from "@/lib/api";
 import { ErrorBox, Loading, PageHeader, humanize } from "@/components/ui";
 
 interface Check { status: string; answer: string | null; source: string | null }
-interface Provider { name: string; display_name: string; website: string; requires_paid_plan: boolean; enabled: boolean; credentials_present: boolean; permission_status: string; configuration_status: string; evaluation: Record<string, Check> }
+interface Provider { name: string; display_name: string; website: string; requires_paid_plan: boolean; enabled: boolean; disabled_reason: string | null; credentials_present: boolean; permission_status: string; configuration_status: string; evaluation: Record<string, Check> }
 
 const CHECK_STYLE: Record<string, string> = { verified: "text-emerald-700", unverified: "text-slate-400", assumed_no: "text-amber-700" };
 
 export default function ProvidersPage() {
   const [list, setList] = useState<Provider[] | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  useEffect(() => { api<Provider[]>("/api/providers").then(setList).catch(setErr); }, []);
+  const load = () => api<Provider[]>("/api/providers").then(setList).catch(setErr);
+  useEffect(() => { load(); }, []);
+  async function approve(name: string, status: string) {
+    setErr(null);
+    try { await api(`/api/providers/${name}/approval`, { method: "PUT", body: JSON.stringify({ permission_status: status }) }); load(); } catch (x) { setErr(x); }
+  }
 
   return (
     <div>
@@ -30,6 +35,15 @@ export default function ProvidersPage() {
               <span className="text-xs text-slate-500">Approval: {humanize(p.permission_status)} · Config: {humanize(p.configuration_status)}{p.requires_paid_plan ? " · Paid plan likely" : ""}</span>
             </div>
             <a href={p.website} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:underline">{p.website}</a>
+            {p.disabled_reason && <p className="mt-1 text-xs text-amber-700">{p.disabled_reason}</p>}
+            {p.name !== "mock" && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <span className={`text-xs ${p.credentials_present ? "text-emerald-700" : "text-slate-400"}`}>{p.credentials_present ? "✓ Credentials set" : "✕ No credentials in .env"}</span>
+                {p.permission_status !== "approved"
+                  ? <button className="btn-ghost px-2 py-0.5 text-xs" onClick={() => approve(p.name, "approved")}>Approve after review</button>
+                  : <button className="btn-ghost px-2 py-0.5 text-xs" onClick={() => approve(p.name, "rejected")}>Revoke approval</button>}
+              </div>
+            )}
             <table className="mt-3 w-full">
               <tbody className="divide-y divide-slate-100">
                 {Object.entries(p.evaluation).map(([k, c]) => (

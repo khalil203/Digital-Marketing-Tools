@@ -1,0 +1,62 @@
+# Render Blueprint — creates the API and the dashboard from this repo.
+# Render → New → Blueprint → pick this repo. Values marked "sync: false" are asked for
+# during setup and are stored only in Render (never in GitHub).
+services:
+  - type: web
+    name: tci-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: thai-creator-intel/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ENVIRONMENT
+        value: production
+      - key: AUTH_MODE
+        value: supabase
+      - key: SEED_MOCK_DATA
+        value: "false"
+      - key: DATABASE_URL          # Supabase → Connect → Session pooler URI
+        sync: false
+      - key: SUPABASE_URL          # https://<project-ref>.supabase.co
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL # your email — first sign-in becomes Super Admin
+        sync: false
+      - key: CORS_ORIGINS          # https://tci-web.onrender.com (your dashboard URL)
+        sync: false
+      - key: PUBLIC_APP_URL        # same as above
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY        # optional (Phase 5) — leave empty for offline mode
+        sync: false
+      - key: YOUTUBE_API_KEY       # optional (Phase 3)
+        sync: false
+      - key: META_IG_USER_ID       # optional (Phase 3)
+        sync: false
+      - key: META_ACCESS_TOKEN     # optional (Phase 3)
+        sync: false
+
+  - type: web
+    name: tci-web
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: thai-creator-intel/frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_API_URL            # https://tci-api.onrender.com
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL       # https://<project-ref>.supabase.co
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY  # Supabase → Project Settings → API → anon / publishable key
+        sync: false

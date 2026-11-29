@@ -1,6 +1,6 @@
 # Database schema
 
-Created by `backend/alembic/versions/0001_initial_schema.py` (tables) and `0002_enable_rls.py` (Supabase security).
+Created by migrations `0001_initial_schema` (core tables), `0002_enable_rls` (Supabase security) and `0003_phases_3_to_7` (11 more tables + RLS). 29 tables in total.
 Source of truth: `backend/app/models.py`.
 
 | Table | Purpose | Key rules |
@@ -22,5 +22,14 @@ Source of truth: `backend/app/models.py`.
 | `provider_sources` | Provider approval & config state + evaluation checklist | |
 | `consent_records` | Creator consent scope, dates, withdrawal | expiry ≥ consent date |
 | `audit_logs` | Who did what, when | indexed by entity |
+
+| `creator_submissions` | Phase 3 — public self-submissions with consent | status pending/approved/rejected |
+| `research_findings` | Phase 4 — candidate brand mentions from public pages | never a relationship until accepted |
+| `ai_outputs` | Phase 5 — every AI output with model + inputs used | labelled AI-generated |
+| `creator_notes`, `saved_lists`, `saved_list_items` | Team notes and lists | |
+| `profile_claims` | Phase 7 — creator proves ownership with a bio code | |
+| `user_invitations` | Phase 7 — role applied on first sign-in | |
+| `refresh_runs` | Phase 7 — daily refresh / retention history | |
+| `billing_plans`, `usage_counters` | Phase 7 — plan limits (no payment provider) | |
 
 Creator tier is **not a column**: it is calculated from the highest follower count across the creator's accounts and the thresholds in `app_settings`.

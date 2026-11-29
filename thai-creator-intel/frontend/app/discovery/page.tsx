@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, qs } from "@/lib/api";
 import { DataLabel, ErrorBox, PageHeader, fmt, platformName } from "@/components/ui";
 
-interface ProviderInfo { name: string; display_name: string; enabled: boolean }
+interface ProviderInfo { name: string; display_name: string; enabled: boolean; disabled_reason: string | null }
 interface Result { platform: string; username: string; display_name: string | null; follower_count: number | null; engagement_rate: number | null; location: string | null; category: string | null; data_label: string }
 
 export default function DiscoveryPage() {
@@ -33,14 +33,15 @@ export default function DiscoveryPage() {
     <div>
       <PageHeader title="Creator Discovery" subtitle="Find new creators through approved data providers, then add them to the database" />
       <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-        Only the <b>mock provider</b> is active. Real providers (Meta, Modash, HypeAuditor, Phyllo) stay disabled until they pass evaluation in <Link href="/providers" className="underline">Data Providers</Link> and you approve them.
-        For nano and local creators, which providers often miss, you can also add creators manually or (later) let creators submit their own profiles.
+        Providers work only after their keys are set <b>and</b> you approve them in <Link href="/providers" className="underline">Data Providers</Link>.
+        YouTube supports keyword search; Instagram&apos;s official API only looks up an <b>exact username</b> of a professional account (no keyword search, no following lists).
+        For nano and local creators, share the public <a href="/submit" target="_blank" className="underline">creator submission form</a>.
       </div>
       <form onSubmit={search} className="card mb-4 grid grid-cols-2 gap-3 md:grid-cols-6">
         <div><label className="label">Provider</label>
           <select className="input" value={provider} onChange={(e) => setProvider(e.target.value)}>
             {providers.map((p) => <option key={p.name} value={p.name} disabled={!p.enabled}>{p.display_name}{p.enabled ? "" : " (disabled)"}</option>)}
-          </select></div>
+          </select>{providers.find((p) => p.name === provider)?.disabled_reason && <p className="mt-1 text-[11px] text-amber-700">{providers.find((p) => p.name === provider)?.disabled_reason}</p>}</div>
         <div><label className="label">Keyword</label><input className="input" value={f.keyword} onChange={(e) => setF({ ...f, keyword: e.target.value })} /></div>
         <div><label className="label">Platform</label><select className="input" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{["instagram", "tiktok", "youtube", "facebook", "x"].map((p) => <option key={p} value={p}>{platformName(p)}</option>)}</select></div>
         <div><label className="label">Location</label><input className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="e.g. Phuket" /></div>
