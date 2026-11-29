@@ -8,41 +8,32 @@ Everything below can be done on the free tiers. Nothing here requires paying, ex
 
 ---
 
-## Step 1 — Supabase project (database + logins)
+## Step 1 — Supabase project ✅ done
 
-**Important:** Supabase's free plan allows **2 active projects**. Your account already has 2 active ones
-(`shop-pos`, `second-brain`). Choose one option:
+- Project **thai-creator-intel** · ref `kzqingbdibpviartdzqn` · Singapore · free plan
+  (created 29 Nov 2026; the `second-brain` project was paused to free the slot — unpause it from the Supabase dashboard when needed, after pausing another project).
+- All 30 tables created at migration version `0003`, Row Level Security on every table. Supabase's advisor
+  only reports "RLS enabled, no policy" — intended: the public API can read nothing; everything goes through the backend.
+- Logins are signed with **ES256** public keys, so the API needs only `SUPABASE_URL` (already in `render.yaml`) — no JWT secret.
+- `SUPABASE_URL` and the publishable key are already filled into `render.yaml`.
 
-| Option | Cost | Notes |
-|---|---|---|
-| A. Pause a project you don't use right now (Supabase → project → Settings → General → Pause) | Free | Paused projects can be restored later. |
-| B. Upgrade the organization to Pro | Paid monthly | Only if you need all projects running. |
-| C. Use one of the existing projects | Free | **Not recommended** — mixes unrelated data and security settings. |
-
-Then:
-1. Supabase → **New project** → name `thai-creator-intel`, region **Southeast Asia (Singapore)**, choose a strong database password and save it in your password manager.
-2. **Connect** button (top of the project) → **Session pooler** → copy the URI. This is your `DATABASE_URL` (replace `[YOUR-PASSWORD]`).
-3. Project Settings → **API**: copy the **Project URL** (`SUPABASE_URL`) and the **anon / publishable** key (`NEXT_PUBLIC_SUPABASE_ANON_KEY` — this one is designed to be public).
-4. Authentication → **Sign In / Providers**: keep **Email** on and **Confirm email** on.
-
-The tables are created automatically by the API on its first start (`alembic upgrade head`), with Row Level Security on every table.
+**Your part (2 minutes):**
+1. Supabase → project **thai-creator-intel** → Project Settings → **Database** → **Reset database password**. Save it in your password manager.
+2. **Connect** button (top bar) → **Session pooler** → copy the URI and replace `[YOUR-PASSWORD]`. That is your `DATABASE_URL` for Render. Don't share it anywhere else.
 
 ## Step 2 — Render (API + dashboard)
 
 1. https://render.com → sign in with GitHub → **New → Blueprint** → choose `khalil203/Digital-Marketing-Tools`.
-   Render reads `render.yaml` and proposes two free web services: **tci-api** and **tci-web**.
+   Render reads `render.yaml` and proposes two free web services: **tci-api** and **tci-web**. Supabase values are pre-filled.
 2. Fill in the values it asks for:
 
 | Service | Variable | Value |
 |---|---|---|
 | tci-api | `DATABASE_URL` | Supabase session-pooler URI (Step 1.2) |
-| tci-api | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | tci-api | `BOOTSTRAP_ADMIN_EMAIL` | your email — your first sign-in becomes Super Admin |
 | tci-api | `CORS_ORIGINS`, `PUBLIC_APP_URL` | `https://tci-web.onrender.com` (your dashboard address) |
 | tci-api | `OPENAI_API_KEY`, `YOUTUBE_API_KEY`, `META_*` | leave empty for now (optional) |
 | tci-web | `NEXT_PUBLIC_API_URL` | `https://tci-api.onrender.com` |
-| tci-web | `NEXT_PUBLIC_SUPABASE_URL` | same as `SUPABASE_URL` |
-| tci-web | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / publishable key |
 
 3. **Apply**. The first build takes a few minutes. Check that `https://tci-api.onrender.com/health` shows `"environment":"production","auth_mode":"supabase"`.
    The API **refuses to start** if production is configured unsafely (no real logins, or a SQLite database).

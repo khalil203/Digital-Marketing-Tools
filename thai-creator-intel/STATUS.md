@@ -11,8 +11,9 @@ Database, creator/brand management, relationships with mandatory evidence, conta
 - [x] Row Level Security on all tables; rate limiting; security headers; privacy notice page
 - [x] `render.yaml` blueprint (API + dashboard, free plans, Singapore)
 - [x] GitHub Actions: CI tests on every push; free daily refresh/retention job
-- [ ] **You:** free a Supabase project slot (free plan already has 2 active projects) → follow `docs/DEPLOYMENT.md`
-- [ ] **You:** create the Render Blueprint and enter the values
+- [x] Supabase project `thai-creator-intel` (Singapore, free) created; 30 tables + RLS applied at version 0003 (second-brain paused to free the slot)
+- [ ] **You:** reset the database password and copy the session-pooler URI (`docs/DEPLOYMENT.md` → Step 1)
+- [ ] **You:** create the Render Blueprint and enter the remaining values (Step 2)
 
 ## ✅ Phase 3 — Creator discovery
 - [x] Provider evaluation checklist with sources; approval gate (credentials + Super Admin approval; paid providers need verified facts)

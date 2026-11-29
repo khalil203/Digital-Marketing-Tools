@@ -20,10 +20,10 @@ services:
         value: supabase
       - key: SEED_MOCK_DATA
         value: "false"
-      - key: DATABASE_URL          # Supabase → Connect → Session pooler URI
+      - key: DATABASE_URL          # Supabase → Connect → Session pooler URI (with your DB password) — secret
         sync: false
-      - key: SUPABASE_URL          # https://<project-ref>.supabase.co
-        sync: false
+      - key: SUPABASE_URL          # Supabase project "thai-creator-intel" (Singapore)
+        value: https://kzqingbdibpviartdzqn.supabase.co
       - key: BOOTSTRAP_ADMIN_EMAIL # your email — first sign-in becomes Super Admin
         sync: false
       - key: CORS_ORIGINS          # https://tci-web.onrender.com (your dashboard URL)
@@ -56,7 +56,7 @@ services:
         value: "1"
       - key: NEXT_PUBLIC_API_URL            # https://tci-api.onrender.com
         sync: false
-      - key: NEXT_PUBLIC_SUPABASE_URL       # https://<project-ref>.supabase.co
-        sync: false
-      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY  # Supabase → Project Settings → API → anon / publishable key
-        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://kzqingbdibpviartdzqn.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY  # publishable key — public by design; RLS keeps all tables closed
+        value: sb_publishable_htkdEhmU_T0CtRBXeuencw_U-o8W2Ex
