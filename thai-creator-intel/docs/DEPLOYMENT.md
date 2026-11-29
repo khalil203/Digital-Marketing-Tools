@@ -47,17 +47,6 @@ Free Render services sleep after ~15 minutes without visits; the first visit aft
 2. Settings → **Team** → invite teammates with a role. Anyone else who signs up gets a *creator* account that can only use the creator portal.
 3. The database starts empty (mock data is never loaded in production). Add brands, creators and evidence, share `/submit` with creators, and connect providers (see `PROVIDERS.md`).
 
-## Google sign-in
-
-The login page has **Continue with Google**. It works once Google is switched on in Supabase:
-1. Google Cloud Console → APIs & Services → **OAuth consent screen** (External, app name, your email) → then **Credentials → Create credentials → OAuth client ID → Web application**.
-2. Authorized JavaScript origins: `https://tci-web-miy8.onrender.com`
-   Authorized redirect URIs: `https://kzqingbdibpviartdzqn.supabase.co/auth/v1/callback`
-3. Copy the **Client ID** and **Client secret** → Supabase → Authentication → **Sign In / Providers → Google** → enable, paste both, Save.
-4. Supabase → Authentication → **URL Configuration**: Site URL `https://tci-web-miy8.onrender.com`, Redirect URL `https://tci-web-miy8.onrender.com/**`.
-
-Signing in with Google using `BOOTSTRAP_ADMIN_EMAIL` makes that account the Super Admin.
-
 ## Step 4 — Daily refresh & retention (free, via GitHub Actions)
 
 GitHub repo → Settings → **Secrets and variables → Actions** → New repository secret:
