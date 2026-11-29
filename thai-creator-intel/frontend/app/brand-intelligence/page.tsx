@@ -8,7 +8,8 @@ interface Finding { id: number; source_url: string; page_title: string | null; b
   creator_name: string | null; suggested_type: string; suggested_evidence_type: string; suggested_collaboration_kind: string | null;
   excerpt: string; signals: string[]; method: string; status: string }
 interface Submission { id: number; name: string; business_email: string; platform: string; username: string; follower_count: number | null;
-  province: string | null; category: string | null; bio: string | null; wishlist_brands: string | null; created_at: string }
+  province: string | null; category: string | null; bio: string | null; wishlist_brands: string | null; created_at: string;
+  past_collaborations: { brand: string; proof_url: string; kind: string }[] | null }
 
 const TABS = [["queue", "Verification queue"], ["research", "Web research"], ["submissions", "Creator submissions"]] as const;
 
@@ -134,9 +135,11 @@ function Submissions() {
 
 function SubmissionCard({ s, brands, onDone }: { s: Submission; brands: BrandSummary[]; onDone: () => void }) {
   const [wish, setWish] = useState<number[]>([]);
+  const pcs = s.past_collaborations || [];
+  const [keep, setKeep] = useState<number[]>(pcs.map((_, i) => i));
   const [err, setErr] = useState<unknown>(null);
   async function review(decision: "approve" | "reject") {
-    try { await api(`/api/submissions/${s.id}/review`, { method: "POST", body: JSON.stringify({ decision, create_wishlist_for_brand_ids: wish }) }); onDone(); }
+    try { await api(`/api/submissions/${s.id}/review`, { method: "POST", body: JSON.stringify({ decision, create_wishlist_for_brand_ids: wish, accept_collab_indexes: keep }) }); onDone(); }
     catch (x) { setErr(x); }
   }
   return (
@@ -152,6 +155,17 @@ function SubmissionCard({ s, brands, onDone }: { s: Submission; brands: BrandSum
           <div className="mt-1">Match to brands in the database (creates wishlist relationships):</div>
           <div className="mt-1 flex flex-wrap gap-2">{brands.map((b) => (
             <label key={b.id} className="flex items-center gap-1"><input type="checkbox" checked={wish.includes(b.id)} onChange={(e) => setWish(e.target.checked ? [...wish, b.id] : wish.filter((x) => x !== b.id))} />{b.brand_name}</label>))}</div>
+        </div>
+      )}
+      {pcs.length > 0 && (
+        <div className="mt-2 rounded bg-indigo-50 p-2 text-xs">
+          <div className="mb-1">Brands the creator says they worked with — open each proof link, untick any that don&apos;t check out:</div>
+          <ul className="space-y-1">{pcs.map((p, i) => (
+            <li key={i}><label className="flex flex-wrap items-center gap-2">
+              <input type="checkbox" checked={keep.includes(i)} onChange={(e) => setKeep(e.target.checked ? [...keep, i] : keep.filter((x) => x !== i))} />
+              <b>{p.brand}</b><span className="text-slate-500">{p.kind.replace(/_/g, " ")}</span>
+              <a href={p.proof_url} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-600 underline">proof ↗</a>
+            </label></li>))}</ul>
         </div>
       )}
       <ErrorBox error={err} />

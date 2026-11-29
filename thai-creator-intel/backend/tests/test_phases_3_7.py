@@ -130,6 +130,24 @@ def test_creator_submission_flow(client):
     assert rels[0]["relationship_type"] == "wishlist" and rels[0]["evidence"]["evidence_type"] == "creator_submission"
 
 
+def test_submission_past_collabs_attach_to_existing_creator(client):
+    first = client.post("/api/public/submissions", json=SUB).json()
+    sid = client.get("/api/submissions").json()["items"][0]["id"]
+    cid = client.post(f"/api/submissions/{sid}/review", json={"decision": "approve"}).json()["creator_id"]
+    body = SUB | {"past_collaborations": [
+        {"brand": "Mekong Coffee Roasters", "proof_url": "https://www.instagram.com/p/abc123/", "kind": "paid_partnership"},
+        {"brand": "Brand New Co", "proof_url": "https://example.com/post", "kind": "gifted_product"}]}
+    assert client.post("/api/public/submissions", json=body).status_code == 201
+    sid2 = client.get("/api/submissions").json()["items"][0]["id"]
+    r = client.post(f"/api/submissions/{sid2}/review", json={"decision": "approve", "accept_collab_indexes": [0]}).json()
+    assert r["creator_id"] == cid  # same creator, no duplicate
+    rels = client.get("/api/relationships", params={"creator_id": cid, "relationship_type": "collaborated"}).json()["items"]
+    assert len(rels) == 1 and rels[0]["brand_name"] == "Mekong Coffee Roasters"
+    assert rels[0]["verification_status"] == "needs_review" and rels[0]["evidence"]["evidence_type"] == "creator_submission"
+    bad = SUB | {"past_collaborations": [{"brand": "X", "proof_url": "not-a-link"}]}
+    assert client.post("/api/public/submissions", json=bad).status_code == 422
+
+
 def test_honeypot_silently_drops_bots(client):
     assert client.post("/api/public/submissions", json=SUB | {"website": "spam"}).status_code == 201
     assert client.get("/api/submissions").json()["total"] == 0

@@ -463,6 +463,7 @@ class CreatorSubmission(Base):
     language: Mapped[str | None] = mapped_column(String(50))
     bio: Mapped[str | None] = mapped_column(Text)
     wishlist_brands: Mapped[str | None] = mapped_column(Text)  # creator's own words: brands they want to work with
+    past_collaborations: Mapped[list | None] = mapped_column(JSON)  # [{brand, proof_url, kind}] self-reported, with proof links
     consent_scope: Mapped[str] = mapped_column(String(300), nullable=False)
     consent_given_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     privacy_notice_version: Mapped[str] = mapped_column(String(20), nullable=False)

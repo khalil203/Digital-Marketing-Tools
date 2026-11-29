@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { api, type Province } from "@/lib/api";
 import { ErrorBox } from "@/components/ui";
 
+const KINDS = [["sponsored_content", "Sponsored post / video · โพสต์สปอนเซอร์"], ["paid_partnership", "Paid partnership · พาร์ทเนอร์แบบจ่ายเงิน"],
+  ["brand_ambassador", "Brand ambassador · แบรนด์แอมบาสเดอร์"], ["gifted_product", "Gifted product · ได้รับสินค้าฟรี"],
+  ["affiliate", "Affiliate · แอฟฟิลิเอต"], ["event_attendance", "Event · งานอีเวนต์"], ["campaign", "Campaign · แคมเปญ"]];
+type Collab = { brand: string; proof_url: string; kind: string };
+
 const CATEGORIES = ["Food and beverages", "Beauty", "Skincare", "Fashion", "Travel", "Lifestyle", "Fitness", "Health and wellness",
   "Technology", "Gaming", "Education", "Entertainment", "Restaurants", "Hotels", "Automotive", "Finance", "Other"];
 
@@ -11,6 +16,8 @@ export default function SubmitPage() {
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [f, setF] = useState({ name: "", business_email: "", platform: "instagram", username: "", follower_count: "", province: "",
     category: "", language: "th", bio: "", wishlist_brands: "", consent: false, website: "" });
+  const [collabs, setCollabs] = useState<Collab[]>([]);
+  const setC = (i: number, k: keyof Collab, v: string) => setCollabs(collabs.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   useEffect(() => { api<{ provinces: Province[] }>("/api/reference/provinces").then((d) => setProvinces(d.provinces)).catch(() => {}); }, []);
@@ -22,7 +29,8 @@ export default function SubmitPage() {
     try {
       await api("/api/public/submissions", { method: "POST", body: JSON.stringify({ ...f,
         follower_count: f.follower_count ? Number(f.follower_count) : null, province: f.province || null,
-        category: f.category || null, website: f.website || null }) });
+        category: f.category || null, website: f.website || null,
+        past_collaborations: collabs.filter((c) => c.brand.trim() && c.proof_url.trim()) }) });
       setDone(true);
     } catch (x) { setErr(x); }
   }
@@ -54,6 +62,19 @@ export default function SubmitPage() {
         <div><label className="label">Language(s)</label><input className="input" value={f.language} onChange={up("language")} placeholder="th,en" /></div>
         <div className="sm:col-span-2"><label className="label">About your content</label><textarea className="input" rows={3} maxLength={2000} value={f.bio} onChange={up("bio")} /></div>
         <div className="sm:col-span-2"><label className="label">Brands you would love to work with (optional) / แบรนด์ที่อยากร่วมงานด้วย</label><input className="input" maxLength={1000} value={f.wishlist_brands} onChange={up("wishlist_brands")} /></div>
+        <fieldset className="sm:col-span-2 rounded-lg border border-slate-200 p-3">
+          <legend className="px-1 text-sm font-medium">Brands you have worked with (optional) / แบรนด์ที่เคยร่วมงาน</legend>
+          <p className="mb-2 text-xs text-slate-500">Add a link to the post or announcement as proof. Our team checks each one before it appears. · ใส่ลิงก์โพสต์เป็นหลักฐาน ทีมงานจะตรวจสอบก่อนแสดงผล</p>
+          {collabs.map((c, i) => (
+            <div key={i} className="mb-2 grid gap-2 rounded-md bg-slate-50 p-2 sm:grid-cols-[1fr_1.4fr_1fr_auto]">
+              <div><label htmlFor={`cb-${i}`} className="sr-only">Brand name</label><input id={`cb-${i}`} className="input" placeholder="Brand name" maxLength={200} value={c.brand} onChange={(e) => setC(i, "brand", e.target.value)} /></div>
+              <div><label htmlFor={`cu-${i}`} className="sr-only">Proof link</label><input id={`cu-${i}`} className="input" type="url" inputMode="url" placeholder="https://… link to the post" value={c.proof_url} onChange={(e) => setC(i, "proof_url", e.target.value)} /></div>
+              <div><label htmlFor={`ck-${i}`} className="sr-only">Type of work</label><select id={`ck-${i}`} className="input" value={c.kind} onChange={(e) => setC(i, "kind", e.target.value)}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <button type="button" className="btn-ghost" aria-label={`Remove brand ${i + 1}`} onClick={() => setCollabs(collabs.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          {collabs.length < 20 && <button type="button" className="btn-ghost text-sm" onClick={() => setCollabs([...collabs, { brand: "", proof_url: "", kind: "sponsored_content" }])}>+ Add a brand · เพิ่มแบรนด์</button>}
+        </fieldset>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" value={f.website} onChange={up("website")} aria-hidden />
         <label className="flex gap-2 text-sm sm:col-span-2">
           <input type="checkbox" required checked={f.consent} onChange={up("consent")} className="mt-1" />
