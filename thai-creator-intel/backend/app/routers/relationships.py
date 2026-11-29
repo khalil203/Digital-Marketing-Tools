@@ -58,7 +58,8 @@ def create_relationship(payload: RelationshipIn, db: Session = Depends(get_db),
     get_or_404(db, Creator, payload.creator_id)
     get_or_404(db, Brand, payload.brand_id)
 
-    ev_data = payload.evidence.model_dump(mode="json")
+    ev_data = payload.evidence.model_dump()  # keep datetimes as datetimes
+    ev_data["source_url"] = str(ev_data["source_url"])
     if ev_data["observed_at"] is None:
         ev_data.pop("observed_at")
     evidence = Evidence(verification_status=payload.verification_status, **ev_data)

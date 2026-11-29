@@ -38,19 +38,8 @@ class PhylloProvider(_NotYetIntegrated):
     name, display_name, website, env_key = "phyllo", "Phyllo", "https://www.getphyllo.com", "PHYLLO_CLIENT_ID"
 
 
-class MetaInstagramProvider(_NotYetIntegrated):
-    name, display_name, website = "meta_instagram", "Meta / Instagram Graph API", "https://developers.facebook.com"
-    env_key = "META_APP_ID"
+class TikTokProvider(_NotYetIntegrated):
+    """TikTok's official APIs are restricted (research access / creator-authorized login).
+    Evaluate eligibility and terms before any integration. No scraping."""
+    name, display_name, website, env_key = "tiktok", "TikTok (official APIs — eligibility to evaluate)", "https://developers.tiktok.com", "TIKTOK_CLIENT_KEY"
     requires_paid_plan = False
-
-    def evaluation(self) -> dict:
-        ev = super().evaluation()
-        # Stated as a design constraint in the project brief; to be re-confirmed against
-        # Meta's current documentation during Phase 3.
-        ev["following_lists_available"] = {
-            "status": "assumed_no",
-            "answer": "Do not assume a following list is available. Business Discovery / follows_count "
-                      "give a COUNT, not the list of followed accounts.",
-            "source": "Project brief constraint — confirm with Meta docs in Phase 3",
-        }
-        return ev

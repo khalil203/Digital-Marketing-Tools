@@ -22,7 +22,34 @@ class Settings(BaseSettings):
     # "supabase" -> requests must carry a valid Supabase Auth JWT
     auth_mode: str = "dev"
     supabase_url: str = ""
-    supabase_jwt_secret: str = ""  # Supabase: Project Settings -> API -> JWT Secret
+    # New Supabase projects sign tokens with public keys (verified via SUPABASE_URL/auth/v1/.well-known/jwks.json).
+    # Older projects use a shared secret: Project Settings -> API -> JWT Secret. Either is enough.
+    supabase_jwt_secret: str = ""
+    # The first person to sign in with this email becomes Super Admin (only while no Super Admin exists).
+    bootstrap_admin_email: str = ""
+
+    # Requests allowed per IP address per minute (0 = off). Protects against abuse and scraping.
+    rate_limit_per_minute: int = 240
+
+    # OpenAI (Phase 5). The model name is configurable so it can follow OpenAI's current models.
+    openai_model: str = "gpt-6-luna"
+    # YouTube Data API v3 key (Phase 3) — Google Cloud Console, free daily quota.
+    youtube_api_key: str = ""
+    # Meta / Instagram Graph API (Phase 3) — token of YOUR OWN Instagram professional account.
+    meta_ig_user_id: str = ""
+    meta_access_token: str = ""
+    meta_graph_version: str = "v21.0"
+    # Public research robot identity (Phase 4)
+    research_user_agent: str = "ThaiCreatorIntelBot/1.0 (+contact: admin)"
+
+    # Public address of the dashboard (used in links, e.g. submission evidence).
+    public_app_url: str = "http://localhost:3000"
+    # Secret for the scheduled job endpoint (Render cron). Long random string.
+    cron_secret: str = ""
+    # Turn on plan limits (Phase 7 billing architecture). Off = unlimited.
+    billing_enforced: bool = False
+    # Days after which unverified / needs-review relationships expire (PDPA data minimisation).
+    retention_unverified_days: int = 365
 
     # Comma-separated list of browser origins allowed to call the API.
     cors_origins: str = "http://localhost:3000"
@@ -45,8 +72,8 @@ class Settings(BaseSettings):
         """Refuse unsafe configurations before the server starts."""
         if self.is_production and self.auth_mode != "supabase":
             raise RuntimeError("AUTH_MODE must be 'supabase' when ENVIRONMENT=production.")
-        if self.auth_mode == "supabase" and not self.supabase_jwt_secret:
-            raise RuntimeError("SUPABASE_JWT_SECRET is required when AUTH_MODE=supabase.")
+        if self.auth_mode == "supabase" and not (self.supabase_jwt_secret or self.supabase_url):
+            raise RuntimeError("AUTH_MODE=supabase needs SUPABASE_URL (recommended) or SUPABASE_JWT_SECRET.")
         if self.is_production and self.database_url.startswith("sqlite"):
             raise RuntimeError("Use a PostgreSQL DATABASE_URL in production, not SQLite.")
 

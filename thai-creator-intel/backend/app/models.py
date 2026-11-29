@@ -54,6 +54,7 @@ class AppUser(TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
     role: Mapped[str] = mapped_column(String(32), default="viewer", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    creator_id: Mapped[int | None] = mapped_column(ForeignKey("creators.id", ondelete="SET NULL"))  # role=creator
 
 
 class AppSetting(Base):
@@ -370,6 +371,7 @@ class CampaignCreator(Base):
     matching_score: Mapped[float | None] = mapped_column(Float)
     score_explanation: Mapped[dict | None] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String(30), default="suggested", nullable=False)
+    added_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
 
 
 class Outreach(Base):
@@ -383,6 +385,11 @@ class Outreach(Base):
     status: Mapped[str] = mapped_column(String(30), default="not_contacted", nullable=False)
     message_draft: Mapped[str | None] = mapped_column(Text)
     human_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
+    subject: Mapped[str | None] = mapped_column(String(300))
+    campaign_id: Mapped[int | None] = mapped_column(ForeignKey("campaigns.id", ondelete="SET NULL"))
+    contacted_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow, nullable=False)
     follow_up_date: Mapped[date | None] = mapped_column(Date)
     internal_notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
@@ -418,6 +425,8 @@ class ConsentRecord(Base):
     consent_date: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     expiry_date: Mapped[datetime | None] = mapped_column(UTCDateTime())
     withdrawal_date: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    source: Mapped[str] = mapped_column(String(50), default="admin_entry", nullable=False)  # submission | claim | admin_entry
+    privacy_notice_version: Mapped[str | None] = mapped_column(String(20))
 
 
 class AuditLog(Base):
@@ -431,3 +440,168 @@ class AuditLog(Base):
     entity_id: Mapped[str | None] = mapped_column(String(64))
     details: Mapped[dict | None] = mapped_column(JSON)
     timestamp: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False, index=True)
+
+
+# ================================================================ Phase 3–7 tables
+
+class CreatorSubmission(Base):
+    """Phase 3: creators (often nano/local) submit their own profile with consent."""
+    __tablename__ = "creator_submissions"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','approved','rejected')", name="ck_submission_status"),
+        CheckConstraint(C.check_in("platform", C.PLATFORMS), name="ck_submission_platform"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    business_email: Mapped[str] = mapped_column(String(320), nullable=False)
+    platform: Mapped[str] = mapped_column(String(20), nullable=False)
+    username: Mapped[str] = mapped_column(String(100), nullable=False)
+    follower_count: Mapped[int | None] = mapped_column(BigInteger)  # self-reported -> 'unverified'
+    province: Mapped[str | None] = mapped_column(String(100))
+    category: Mapped[str | None] = mapped_column(String(100))
+    language: Mapped[str | None] = mapped_column(String(50))
+    bio: Mapped[str | None] = mapped_column(Text)
+    wishlist_brands: Mapped[str | None] = mapped_column(Text)  # creator's own words: brands they want to work with
+    consent_scope: Mapped[str] = mapped_column(String(300), nullable=False)
+    consent_given_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    privacy_notice_version: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False, index=True)
+    creator_id: Mapped[int | None] = mapped_column(ForeignKey("creators.id", ondelete="SET NULL"))
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class ResearchFinding(Base):
+    """Phase 4: a candidate brand mention found on a public page. Never a relationship until a human accepts it."""
+    __tablename__ = "research_findings"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','accepted','rejected')", name="ck_finding_status"),
+        CheckConstraint(f"suggested_type IS NULL OR {C.check_in('suggested_type', C.RELATIONSHIP_TYPES)}",
+                        name="ck_finding_type"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    page_title: Mapped[str | None] = mapped_column(String(500))
+    creator_id: Mapped[int | None] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"), index=True)
+    brand_id: Mapped[int] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    suggested_type: Mapped[str | None] = mapped_column(String(20))
+    suggested_evidence_type: Mapped[str | None] = mapped_column(String(40))
+    suggested_collaboration_kind: Mapped[str | None] = mapped_column(String(30))
+    excerpt: Mapped[str] = mapped_column(Text, nullable=False)
+    signals: Mapped[list | None] = mapped_column(JSON)  # why it was suggested
+    method: Mapped[str] = mapped_column(String(30), default="keyword", nullable=False)  # keyword | ai
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False, index=True)
+    relationship_id: Mapped[int | None] = mapped_column(ForeignKey("brand_relationships.id", ondelete="SET NULL"))
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class AIOutput(Base):
+    """Phase 5: every AI-generated text is stored, labelled as AI, with model and inputs used."""
+    __tablename__ = "ai_outputs"
+    __table_args__ = (Index("ix_ai_entity", "entity_type", "entity_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)  # creator_summary, outreach_draft, report...
+    entity_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    model: Mapped[str] = mapped_column(String(100), nullable=False)  # "offline-template" when no API key
+    output: Mapped[dict] = mapped_column(JSON, nullable=False)
+    inputs_used: Mapped[dict | None] = mapped_column(JSON)
+    created_by: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class CreatorNote(Base):
+    __tablename__ = "creator_notes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"), nullable=False, index=True)
+    author_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class SavedList(Base):
+    __tablename__ = "saved_lists"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    owner_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class SavedListItem(Base):
+    __tablename__ = "saved_list_items"
+    __table_args__ = (UniqueConstraint("list_id", "creator_id", name="uq_saved_list_item"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    list_id: Mapped[int] = mapped_column(ForeignKey("saved_lists.id", ondelete="CASCADE"), nullable=False)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"), nullable=False)
+    added_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class ProfileClaim(Base):
+    """Phase 7: a creator proves they own a profile by putting a code in their public bio."""
+    __tablename__ = "profile_claims"
+    __table_args__ = (CheckConstraint("status IN ('pending','verified','rejected','revoked')", name="ck_claim_status"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    social_account_id: Mapped[int] = mapped_column(ForeignKey("social_accounts.id", ondelete="CASCADE"), nullable=False)
+    verification_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    verified_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class UserInvitation(Base):
+    """Phase 7: admin invites a teammate by email; role is applied on their first sign-in."""
+    __tablename__ = "user_invitations"
+    __table_args__ = (CheckConstraint(C.check_in("role", C.USER_ROLES), name="ck_invite_role"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False)
+    invited_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class RefreshRun(Base):
+    """Phase 7: record of each automated data refresh / retention run."""
+    __tablename__ = "refresh_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)  # provider_refresh | retention
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    status: Mapped[str] = mapped_column(String(20), default="running", nullable=False)
+    summary: Mapped[dict | None] = mapped_column(JSON)
+
+
+class BillingPlan(Base):
+    """Phase 7: subscription architecture. No payment provider is connected."""
+    __tablename__ = "billing_plans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    monthly_price_thb: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    limits: Mapped[dict] = mapped_column(JSON, nullable=False)  # seats, creators_export_per_month, ai_calls...
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class UsageCounter(Base):
+    """Monthly usage per feature, used to enforce plan limits."""
+    __tablename__ = "usage_counters"
+    __table_args__ = (UniqueConstraint("period", "feature", name="uq_usage_period_feature"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    period: Mapped[str] = mapped_column(String(7), nullable=False)  # "2026-11"
+    feature: Mapped[str] = mapped_column(String(40), nullable=False)
+    count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

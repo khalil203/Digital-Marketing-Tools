@@ -68,9 +68,9 @@ def test_security_headers(client):
 
 def test_providers_listed_and_disabled_until_approved(client):
     providers = {p["name"]: p for p in client.get("/api/providers").json()}
-    assert set(providers) == {"mock", "meta_instagram", "modash", "hypeauditor", "phyllo"}
+    assert set(providers) == {"mock", "youtube", "meta_instagram", "tiktok", "modash", "hypeauditor", "phyllo"}
     assert providers["mock"]["enabled"] is True
-    for name in ("modash", "hypeauditor", "phyllo", "meta_instagram"):
+    for name in ("modash", "hypeauditor", "phyllo", "meta_instagram", "youtube", "tiktok"):
         assert providers[name]["enabled"] is False
         assert client.get(f"/api/providers/{name}/search").status_code == 409
     # No capability is invented: Modash's checklist is fully unverified.
