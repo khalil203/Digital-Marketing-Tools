@@ -12,7 +12,11 @@ export default function BrandsPage() {
   const [form, setForm] = useState<{ brand_name: string; category_id: string; industry: string; website: string; country: string; description: string } | null>(null);
 
   const load = () => api<Page<BrandSummary>>(`/api/brands${qs({ q, category_id: cat, page, page_size: 25 })}`).then(setData).catch(setErr);
-  useEffect(() => { api<Category[]>("/api/categories?kind=brand").then(setCats).catch(() => {}); }, []);
+  useEffect(() => {
+    api<Category[]>("/api/categories?kind=brand").then(setCats).catch(() => {});
+    const initial = new URLSearchParams(window.location.search).get("q");
+    if (initial) setQ(initial);
+  }, []);
   useEffect(() => { load(); }, [q, cat, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save(e: React.FormEvent) {
@@ -40,7 +44,7 @@ export default function BrandsPage() {
         </form>
       )}
       <div className="card mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="sm:col-span-2"><label className="label">Search brands</label><input className="input" placeholder="Brand name, industry…" onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); setQ((e.target as HTMLInputElement).value); } }} onBlur={(e) => { setPage(1); setQ(e.target.value); }} /></div>
+        <div className="sm:col-span-2"><label className="label">Search brands</label><input className="input" type="search" defaultValue={q} key={q} placeholder="Brand name, industry, @handle…" onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); setQ((e.target as HTMLInputElement).value); } }} onBlur={(e) => { setPage(1); setQ(e.target.value); }} /></div>
         <div><label className="label">Category</label><select className="input" value={cat} onChange={(e) => { setPage(1); setCat(e.target.value); }}><option value="">Any</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       </div>
       {!data && !err && <Loading />}

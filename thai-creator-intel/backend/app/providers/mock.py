@@ -51,3 +51,12 @@ class MockProvider(CreatorDataProvider):
 
     def get_profile(self, platform: str, username: str) -> ProviderCreator | None:
         return next((c for c in _MOCK_POOL if c.platform == platform and c.username == username), None)
+
+    def recent_posts(self, platform: str, username: str, limit: int = 12) -> list[dict]:
+        """Fictional posts so the scan feature can be tried in development."""
+        base = f"https://example.com/mock/{platform}/{username}/post"
+        return [
+            {"url": f"{base}/1", "text": "Morning brew ☕ thank you @mock_brand_1 for the gifted beans! #gifted", "posted_at": "2026-11-20"},
+            {"url": f"{base}/2", "text": "Paid partnership with Siam Glow Skincare — my skin routine #ad @mock_brand_0", "posted_at": "2026-11-18"},
+            {"url": f"{base}/3", "text": "Weekend in Krabi with @someunknownresort and @mock_model_agency", "posted_at": "2026-11-15"},
+        ][:limit]

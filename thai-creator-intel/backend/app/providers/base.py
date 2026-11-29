@@ -67,3 +67,7 @@ class CreatorDataProvider(ABC):
 
     @abstractmethod
     def get_profile(self, platform: str, username: str) -> ProviderCreator | None: ...
+
+    def recent_posts(self, platform: str, username: str, limit: int = 12) -> list[dict]:
+        """Recent PUBLIC posts as [{"url", "text", "posted_at"}]. Empty when the provider can't supply them."""
+        return []

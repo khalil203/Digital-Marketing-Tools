@@ -127,3 +127,44 @@ export function ClaimPanel({ creatorId, accounts }: { creatorId: number; account
     </div>
   );
 }
+
+interface ScanResult { accounts: { platform: string; username: string; status: string; posts?: number }[]; posts_scanned: number;
+  findings_created: number; unknown_handles: { handle: string; count: number }[] }
+
+/** Instant refresh + scan of recent public posts (official APIs). Findings go to the review queue. */
+export function ScanPanel({ creatorId, onDone }: { creatorId: number; onDone: () => void }) {
+  const [res, setRes] = useState<ScanResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<unknown>(null);
+  async function scan() {
+    setBusy(true); setErr(null);
+    try { setRes(await api<ScanResult>(`/api/creators/${creatorId}/scan`, { method: "POST" })); onDone(); }
+    catch (x) { setErr(x); } finally { setBusy(false); }
+  }
+  return (
+    <div className="card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-semibold">Scan recent posts</h2>
+          <p className="text-xs text-slate-500">Updates followers now and reads recent public posts for brand tags, @mentions and #ad. Runs daily automatically.</p>
+        </div>
+        <button className="btn" onClick={scan} disabled={busy} aria-busy={busy}>{busy ? "Scanning…" : "⟳ Scan now"}</button>
+      </div>
+      <ErrorBox error={err} />
+      {res && (
+        <div role="status" className="mt-3 space-y-2 text-sm">
+          <p><b className="tabular-nums">{res.posts_scanned}</b> posts read · <b className="tabular-nums">{res.findings_created}</b> new brand findings
+            {res.findings_created > 0 && <> — <Link href="/brand-intelligence" className="text-indigo-600 underline">review them</Link></>}</p>
+          <ul className="text-xs text-slate-500">{res.accounts.map((a) => <li key={a.platform + a.username}>{platformName(a.platform)} @{a.username}: {a.status}{a.posts != null ? ` (${a.posts} posts)` : ""}</li>)}</ul>
+          {res.unknown_handles.length > 0 && (
+            <div className="rounded-lg bg-slate-50 p-2 text-xs">
+              <div className="font-medium text-slate-700">Accounts they tag that aren&apos;t in your Brand Database yet:</div>
+              <div className="mt-1 flex flex-wrap gap-1">{res.unknown_handles.map((h) => (
+                <Link key={h.handle} href={`/brands?q=${encodeURIComponent(h.handle)}`} className="rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200">@{h.handle} ×{h.count}</Link>))}</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

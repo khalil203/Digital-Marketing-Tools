@@ -44,13 +44,13 @@ export default function ProvidersPage() {
                   : <button className="btn-ghost px-2 py-0.5 text-xs" onClick={() => approve(p.name, "rejected")}>Revoke approval</button>}
               </div>
             )}
-            <table className="mt-3 w-full">
+            <table className="mt-3 w-full table-fixed">
               <tbody className="divide-y divide-slate-100">
                 {Object.entries(p.evaluation).map(([k, c]) => (
                   <tr key={k}>
-                    <td className="w-1/2 py-1.5 text-xs text-slate-600">{humanize(k)}</td>
-                    <td className={`py-1.5 text-xs ${CHECK_STYLE[c.status] || "text-slate-500"}`}>
-                      {c.answer ? <>{c.answer}{c.source && <div className="text-[10px] text-slate-400">Source: {c.source}</div>}</> : humanize(c.status)}
+                    <td className="w-2/5 py-1.5 text-xs text-slate-600">{humanize(k)}</td>
+                    <td className={`break-words py-1.5 text-xs ${CHECK_STYLE[c.status] || "text-slate-500"}`}>
+                      {c.answer ? <>{c.answer}{c.source && <div className="break-all text-[10px] text-slate-400">Source: {c.source}</div>}</> : humanize(c.status)}
                     </td>
                   </tr>
                 ))}

@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type Tier } from "@/lib/api";
-import { ErrorBox, Loading, PageHeader } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { EmptyState, ErrorBox, Loading, PageHeader } from "@/components/ui";
 
 interface Stats {
   total_creators: number; creators_by_platform: Record<string, number>; creators_by_tier: Record<string, number>;
@@ -50,11 +51,21 @@ export default function Dashboard() {
   useEffect(() => { api<Stats>("/api/dashboard/stats").then(setS).catch(setErr); }, []);
 
   const mock = s?.creators_by_data_label?.mock || 0;
+  const router = useRouter();
   return (
     <div>
       <PageHeader title="Dashboard" subtitle="Thailand creator and brand intelligence at a glance" />
+      <form role="search" className="mb-4" onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get("q"); router.push(`/creators?q=${encodeURIComponent(String(v || ""))}`); }}>
+        <label htmlFor="home-search" className="sr-only">Search creators</label>
+        <input id="home-search" name="q" type="search" enterKeyHint="search" className="input py-3 text-base" placeholder="Search creators by name, @username or keyword…" />
+      </form>
+      {s && s.total_creators === 0 && (
+        <div className="mb-4"><EmptyState title="Let's add your first creators"
+          text="Look creators up on YouTube or Instagram, add them by hand, or share your public sign-up form (/submit) so creators add themselves."
+          href="/discovery" action="Start discovering" /></div>
+      )}
       <ErrorBox error={err} />
-      {!s && !err && <Loading />}
+      {!s && !err && <Loading rows={3} />}
       {s && (
         <>
           {mock > 0 && (

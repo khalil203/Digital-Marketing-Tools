@@ -380,3 +380,17 @@ def test_username_login(client, settings, monkeypatch):
     assert bad_pw.status_code == bad_user.status_code == 401
     assert bad_pw.json() == bad_user.json()          # no way to tell which usernames exist
     assert "owner@example.com" not in bad_user.text   # email never revealed
+
+
+def test_scan_now_creates_pending_findings_from_posts(client):
+    r = client.post("/api/creators/1/scan").json()   # Ploy Eats — mock accounts
+    assert r["posts_scanned"] > 0 and r["findings_created"] >= 2
+    found = client.get("/api/research/findings").json()["items"]
+    mine = [f for f in found if f["creator_id"] == 1]
+    assert {f["status"] for f in mine} == {"pending"}           # never auto-accepted
+    by_brand = {f["brand_id"]: f for f in mine}
+    assert by_brand[2]["suggested_type"] == "collaborated" and by_brand[2]["suggested_collaboration_kind"] == "gifted_product"
+    assert by_brand[1]["suggested_collaboration_kind"] == "paid_partnership"
+    assert {"someunknownresort", "mock_model_agency"} <= {h["handle"] for h in r["unknown_handles"]}
+    again = client.post("/api/creators/1/scan").json()
+    assert again["findings_created"] == 0                         # no duplicates

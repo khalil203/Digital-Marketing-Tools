@@ -93,3 +93,10 @@ class MetaInstagramProvider(CreatorDataProvider):
             raw={"media_count": d.get("media_count"), "website": d.get("website"), "recent_media": media,
                  "engagement_basis": f"average likes+comments of last {len(media)} posts / followers"},
         )
+
+    def recent_posts(self, platform: str, username: str, limit: int = 12) -> list[dict]:
+        p = self.get_profile(platform, username)
+        if not p:
+            return []
+        return [{"url": m.get("permalink"), "text": m.get("caption") or "", "posted_at": m.get("timestamp")}
+                for m in (p.raw.get("recent_media") or [])[:limit] if m.get("permalink")]

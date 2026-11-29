@@ -52,7 +52,7 @@ export default function SettingsPage() {
       <div className="card max-w-3xl">
         <h2 className="font-semibold">Follower tier thresholds</h2>
         <p className="mb-3 text-xs text-slate-500">Tiers are calculated from the stored follower count, never saved, so changes apply to every creator immediately. The next tier always starts one above the previous maximum.</p>
-        <table className="w-full">
+        <div className="overflow-x-auto"><table className="w-full min-w-[28rem]">
           <thead><tr><th>Tier</th><th>Label</th><th>From</th><th>To (empty = no limit)</th></tr></thead>
           <tbody>
             {tiers.map((t, i) => (
@@ -64,7 +64,7 @@ export default function SettingsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <button className="btn mt-3" onClick={saveTiers}>Save thresholds</button>
       </div>
 

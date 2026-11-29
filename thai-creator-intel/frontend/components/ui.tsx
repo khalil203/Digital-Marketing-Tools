@@ -63,15 +63,15 @@ export const REL_META: Record<string, { label: string; color: string; help: stri
 export function Avatar({ name, url }: { name: string; url?: string | null }) {
   const initials = name.replace(/\[MOCK\]/, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   // eslint-disable-next-line @next/next/no-img-element
-  if (url) return <img src={url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />;
-  return <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-xs font-bold text-white">{initials}</div>;
+  if (url) return <img src={url} alt="" loading="lazy" className="size-9 shrink-0 rounded-full object-cover" />;
+  return <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{initials}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-balance text-2xl font-bold">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -84,14 +84,34 @@ export function ErrorBox({ error }: { error: unknown }) {
   const msg = error instanceof Error ? error.message : String(error);
   const offline = msg.includes("fetch") || msg.includes("NetworkError");
   return (
-    <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+    <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
       {offline ? "Cannot reach the API. Is the backend running? (see README → Step 4)" : msg}
     </div>
   );
 }
 
-export function Loading() {
-  return <div className="py-10 text-center text-sm text-slate-400">Loading…</div>;
+export function Loading({ rows = 4 }: { rows?: number }) {
+  return (
+    <div role="status" aria-live="polite" className="space-y-3 py-2 motion-safe:animate-pulse">
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="size-9 rounded-full bg-slate-200" />
+          <div className="flex-1 space-y-2"><div className="h-3 w-1/3 rounded bg-slate-200" /><div className="h-3 w-1/2 rounded bg-slate-100" /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function EmptyState({ title, text, href, action }: { title: string; text: string; href: string; action: string }) {
+  return (
+    <div className="card py-10 text-center">
+      <h2 className="text-balance font-semibold">{title}</h2>
+      <p className="mx-auto mt-1 max-w-md text-pretty text-sm text-slate-500">{text}</p>
+      <Link href={href} className="btn mt-4">{action}</Link>
+    </div>
+  );
 }
 
 export function Pagination({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
@@ -100,9 +120,9 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
     <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 text-sm text-slate-500">
       <span>{total.toLocaleString()} result{total === 1 ? "" : "s"}</span>
       <div className="flex items-center gap-2">
-        <button className="btn-ghost px-2 py-1" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Prev</button>
-        <span>Page {page} / {pages}</span>
-        <button className="btn-ghost px-2 py-1" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button>
+        <button className="btn-ghost px-2 py-1" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Prev</button>
+        <span className="tabular-nums">Page {page} / {pages}</span>
+        <button className="btn-ghost px-2 py-1" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button>
       </div>
     </div>
   );

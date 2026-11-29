@@ -102,3 +102,24 @@ class YouTubeProvider(CreatorDataProvider):
             data = self._get("channels", {"part": "snippet,statistics", "forHandle": "@" + username.lstrip("@")})
             res = self._channels([i["id"] for i in data.get("items", [])])
         return res[0] if res else None
+
+    def recent_posts(self, platform: str, username: str, limit: int = 12) -> list[dict]:
+        if platform != "youtube":
+            return []
+        p = self.get_profile(platform, username)
+        if not p:
+            return []
+        ch = self._get("channels", {"part": "contentDetails", "id": p.raw["channel_id"]})
+        items = ch.get("items") or []
+        if not items:
+            return []
+        uploads = items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        data = self._get("playlistItems", {"part": "snippet", "playlistId": uploads, "maxResults": min(limit, 50)})
+        out = []
+        for it in data.get("items", []):
+            sn = it.get("snippet", {})
+            vid = (sn.get("resourceId") or {}).get("videoId")
+            if vid:
+                out.append({"url": f"https://www.youtube.com/watch?v={vid}",
+                            "text": f"{sn.get('title', '')}\n{sn.get('description', '')}", "posted_at": sn.get("publishedAt")})
+        return out

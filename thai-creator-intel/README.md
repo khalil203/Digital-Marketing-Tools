@@ -23,6 +23,8 @@ Not deployed yet — see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Progress re
 | **Contact Database & CRM** | Public business contacts with sources. An outreach pipeline with AI drafts that a person must approve. The platform never sends messages or DMs. |
 | **Reports** | Market, province, category, platform, tier, collaborations, affinity, growth and campaigns. Filters by date, category, province, platform and brand. Exports to CSV, Excel and PDF (with Thai text), with an optional AI summary. |
 | **AI** | OpenAI (`gpt-6-luna` by default) for summaries, evidence classification, outreach drafts, report narratives and proposals. It only receives stored facts, and every output is stored and labelled. With no key it runs in an offline facts-only mode. |
+| **Installable app** | Works in every modern browser on phone, tablet and computer. Install it from the browser (Chrome/Edge/Android: *Install app*; iPhone/iPad: Share → *Add to Home Screen*). Bottom tab bar on phones, live search, offline screen. |
+| **Instant scan** | *Scan now* on a creator updates followers and reads recent public posts (official YouTube / Instagram APIs) for brand tags, @mentions and #ad. Findings go to review, and the same scan runs daily. Following lists are never read, because no official API provides them. |
 | **Admin** | Supabase logins, 5 roles, team invitations, plan/usage architecture (no payment provider connected), daily refresh & retention job, audit log. |
 | **Creator portal (PDPA)** | Creators claim their profile with a bio code. They can then see their data, give or withdraw consent, download their data and delete their profile. |
 

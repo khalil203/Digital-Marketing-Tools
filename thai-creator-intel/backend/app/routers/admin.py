@@ -146,6 +146,18 @@ def run_jobs(db: Session) -> dict:
             acc.follower_count, acc.following_count, acc.last_synced_at = p.follower_count, p.following_count, now
             summary["refreshed"] += 1
 
+    # 1b) Daily scan of recent public posts for creators on approved official providers.
+    from ..scan import scan_creator
+    summary["creators_scanned"] = summary["scan_findings"] = 0
+    ids = {a.creator_id for a in db.scalars(select(SocialAccount).where(
+        SocialAccount.provider_source.in_(["youtube", "meta_instagram"]))).all()}
+    for cid in list(ids)[:100]:
+        c = db.get(Creator, cid)
+        if c:
+            r = scan_creator(db, c, "daily-job")
+            summary["creators_scanned"] += 1
+            summary["scan_findings"] += r["findings_created"]
+
     # 2) Retention / data minimisation.
     cutoff = now - timedelta(days=s.retention_unverified_days)
     for r in db.scalars(select(BrandRelationship).where(BrandRelationship.verification_status.in_(["needs_review", "unverified"]),

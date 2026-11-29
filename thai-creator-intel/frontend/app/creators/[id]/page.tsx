@@ -3,7 +3,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { api, type CreatorDetail, type Page, type RelType, type Relationship } from "@/lib/api";
 import RelationshipCard from "@/components/RelationshipCard";
-import { AffinityPanel, AiPanel, NotesPanel, SaveToList, ClaimPanel } from "@/components/CreatorPanels";
+import { AffinityPanel, AiPanel, NotesPanel, SaveToList, ClaimPanel, ScanPanel } from "@/components/CreatorPanels";
 import { Avatar, DataLabel, ErrorBox, Loading, REL_META, Status, TierBadge, fmt, fmtDate, humanize, platformName } from "@/components/ui";
 
 const TABS: RelType[] = ["follows", "collaborated", "wishlist", "mentioned"];
@@ -35,7 +35,7 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
 
       {/* Profile overview */}
       <div className="card flex flex-wrap items-start gap-4">
-        <div className="scale-150 p-2"><Avatar name={c.name} url={c.profile_picture_url} /></div>
+        <Avatar name={c.name} url={c.profile_picture_url} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold">{c.display_name || c.name}</h1>
@@ -45,7 +45,7 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
           {c.biography && <p className="mt-2 text-sm text-slate-700">{c.biography}</p>}
           {c.nationality && <p className="mt-1 text-xs text-slate-500">Nationality: {c.nationality} (source: {c.nationality_source})</p>}
         </div>
-        <div className="grid grid-cols-3 gap-3 text-center">
+        <div className="grid w-full grid-cols-3 gap-2 text-center sm:w-auto">
           <Kpi label="Followers (max)" value={fmt(c.followers)} />
           <Kpi label="Engagement" value={c.engagement_rate != null ? `${c.engagement_rate}%` : "—"} />
           <Kpi label="Brand links" value={String(c.relationship_counts.total)} />
@@ -90,6 +90,8 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
           )}
         </div>
       </div>
+
+      <ScanPanel creatorId={c.id} onDone={load} />
 
       {/* Brand relationships */}
       <div className="card">

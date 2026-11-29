@@ -54,6 +54,20 @@ def opportunities(min_score: int = 30, limit: int = Query(50, le=200), db: Sessi
     return {"items": out[:limit], "disclaimer": "AI/rule-based predictions with reasons — verify before outreach."}
 
 
+# ---------------------------------------------------------------- instant creator scan
+
+@router.post("/creators/{creator_id}/scan")
+def scan_now(creator_id: int, db: Session = Depends(get_db), user: CurrentUser = Depends(require("write_research"))):
+    """Refresh numbers and scan recent public posts now (official APIs only). Findings go to review."""
+    from ..scan import scan_creator
+    c = get_or_404(db, Creator, creator_id)
+    billing.consume(db, "research_fetches")
+    res = scan_creator(db, c, user.id)
+    audit.log(db, user, "scan", "creator", creator_id, {"findings": res["findings_created"]})
+    db.commit()
+    return res
+
+
 # ---------------------------------------------------------------- public web research
 
 class ResearchIn(BaseModel):
