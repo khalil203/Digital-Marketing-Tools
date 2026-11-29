@@ -11,8 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import get_settings
 from .database import SessionLocal
 from .ratelimit import RateLimitMiddleware
-from .routers import (admin, brands, campaigns, creators, crm, intel, meta, providers, relationships, reports,
-                      submissions)
+from .routers import (admin, brands, campaigns, creators, crm, intel, login, meta, providers, relationships,
+                      reports, submissions)
 
 settings = get_settings()
 
@@ -59,5 +59,5 @@ def health():
     return {"status": "ok", "environment": settings.environment, "auth_mode": settings.auth_mode}
 
 
-for r in (creators, brands, relationships, meta, providers, submissions, intel, campaigns, crm, reports, admin):
+for r in (creators, brands, relationships, meta, providers, submissions, intel, campaigns, crm, reports, admin, login):
     app.include_router(r.router)

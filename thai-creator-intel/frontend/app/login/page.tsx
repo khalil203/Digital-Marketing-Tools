@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { api } from "@/lib/api";
 import { authEnabled, supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -24,8 +25,16 @@ export default function LoginPage() {
     e.preventDefault(); setBusy(true); setMsg(null);
     try {
       if (mode === "signin") {
-        const { error } = await supabase!.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (email.includes("@")) {
+          const { error } = await supabase!.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        } else {
+          // Username (e.g. "Linko"): the server looks up the email privately and checks the password.
+          const t = await api<{ access_token: string; refresh_token: string }>("/api/public/login", {
+            method: "POST", body: JSON.stringify({ username: email.trim(), password }) });
+          const { error } = await supabase!.auth.setSession(t);
+          if (error) throw error;
+        }
         router.replace("/");
       } else if (mode === "signup") {
         const { error } = await supabase!.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/login` } });
@@ -59,7 +68,8 @@ export default function LoginPage() {
       </button>
       <div className="my-4 flex items-center gap-3 text-xs text-slate-400"><div className="h-px flex-1 bg-slate-200" />or with email<div className="h-px flex-1 bg-slate-200" /></div>
       <form onSubmit={submit} className="space-y-3">
-        <div><label className="label">Email</label><input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div><label className="label">{mode === "signin" ? "Username or email" : "Email"}</label>
+          <input className="input" type={mode === "signin" ? "text" : "email"} required autoCapitalize="none" autoComplete={mode === "signin" ? "username" : "email"} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {mode !== "reset" && <div><label className="label">Password</label><input className="input" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
         {msg && <div className={`rounded-lg p-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>{msg.text}</div>}
         <button className="btn w-full" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}</button>

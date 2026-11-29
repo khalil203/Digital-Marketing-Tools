@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # New Supabase projects sign tokens with public keys (verified via SUPABASE_URL/auth/v1/.well-known/jwks.json).
     # Older projects use a shared secret: Project Settings -> API -> JWT Secret. Either is enough.
     supabase_jwt_secret: str = ""
+    # Publishable (public) key — lets the API sign people in by username on their behalf.
+    supabase_anon_key: str = ""
+    # Usernames that may be typed instead of an email: "linko=me@gmail.com,ann=ann@x.com"
+    login_usernames: str = ""
     # The first person to sign in with this email becomes Super Admin (only while no Super Admin exists).
     bootstrap_admin_email: str = ""
 
@@ -63,6 +67,15 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def username_map(self) -> dict[str, str]:
+        out = {}
+        for pair in self.login_usernames.split(","):
+            if "=" in pair:
+                u, e = pair.split("=", 1)
+                out[u.strip().lower()] = e.strip().lower()
+        return out
 
     @property
     def is_production(self) -> bool:

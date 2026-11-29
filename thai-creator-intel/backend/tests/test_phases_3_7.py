@@ -358,3 +358,25 @@ def test_self_signup_becomes_creator_with_portal_only(client, settings, monkeypa
     r = client.post("/api/me/claim", json={"platform": "instagram", "username": "@mock_nan_slowliving"}, headers=h)
     assert r.status_code == 201 and r.json()["verification_code"].startswith("TCI-")
     assert client.post("/api/me/claim", json={"platform": "tiktok", "username": "nobody"}, headers=h).status_code == 404
+
+
+def test_username_login(client, settings, monkeypatch):
+    from app.routers import login
+    monkeypatch.setattr(settings, "supabase_url", "https://proj.supabase.co")
+    monkeypatch.setattr(settings, "supabase_anon_key", "sb_publishable_x")
+    monkeypatch.setattr(settings, "login_usernames", "Linko=Owner@Example.com")
+    seen = {}
+
+    def handler(req):
+        body = json.loads(req.content)
+        seen.update(body)
+        ok = body == {"email": "owner@example.com", "password": "LongPass!88"}
+        return httpx.Response(200 if ok else 400, json={"access_token": "a", "refresh_token": "r"} if ok else {"error": "invalid"})
+    monkeypatch.setattr(login, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    ok = client.post("/api/public/login", json={"username": "linko", "password": "LongPass!88"})
+    assert ok.status_code == 200 and ok.json() == {"access_token": "a", "refresh_token": "r"}
+    bad_pw = client.post("/api/public/login", json={"username": "LINKO", "password": "nope"})
+    bad_user = client.post("/api/public/login", json={"username": "someone", "password": "LongPass!88"})
+    assert bad_pw.status_code == bad_user.status_code == 401
+    assert bad_pw.json() == bad_user.json()          # no way to tell which usernames exist
+    assert "owner@example.com" not in bad_user.text   # email never revealed
