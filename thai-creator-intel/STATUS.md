@@ -11,7 +11,7 @@ Database, creator/brand management, relationships with mandatory evidence, conta
 - [x] Row Level Security on all tables; rate limiting; security headers; privacy notice page
 - [x] `render.yaml` blueprint (API + dashboard, free plans, Singapore)
 - [x] GitHub Actions: CI tests on every push; free daily refresh/retention job
-- [x] Supabase project `thai-creator-intel` (Singapore, free) created; 30 tables + RLS applied at version 0003 (second-brain paused to free the slot)
+- [x] Supabase project `thai-creator-intel` (Singapore, free) created; 30 tables + RLS applied at version 0003
 - [ ] **You:** reset the database password and copy the session-pooler URI (`docs/DEPLOYMENT.md` → Step 1)
 - [ ] **You:** create the Render Blueprint and enter the remaining values (Step 2)
 

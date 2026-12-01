@@ -11,7 +11,7 @@ Everything below can be done on the free tiers. Nothing here requires paying, ex
 ## Step 1 — Supabase project ✅ done
 
 - Project **thai-creator-intel** · ref `kzqingbdibpviartdzqn` · Singapore · free plan
-  (created 29 Nov 2026; the `second-brain` project was paused to free the slot — unpause it from the Supabase dashboard when needed, after pausing another project).
+  (created 29 Nov 2026).
 - All 30 tables created at migration version `0003`, Row Level Security on every table. Supabase's advisor
   only reports "RLS enabled, no policy" — intended: the public API can read nothing; everything goes through the backend.
 - Logins are signed with **ES256** public keys, so the API needs only `SUPABASE_URL` (already in `render.yaml`) — no JWT secret.
